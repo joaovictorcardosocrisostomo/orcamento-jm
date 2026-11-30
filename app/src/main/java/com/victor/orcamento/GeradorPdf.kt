@@ -31,11 +31,21 @@ object GeradorPdf {
 
     fun gerar(ctx: Context, o: Orcamento, e: Empresa): File {
         val doc = PdfDocument()
-        val pagina = doc.startPage(PdfDocument.PageInfo.Builder(LARG, ALT, 1).create())
-        desenhar(pagina.canvas, o, e,
-            logo = carregar(Ajustes.arquivoLogo(ctx)),
-            assinatura = carregar(Ajustes.arquivoAssinatura(ctx)))
-        doc.finishPage(pagina)
+        val modelo = if (ModeloProprio.emUso(ctx)) carregar(ModeloProprio.arquivo(ctx)) else null
+        if (modelo != null) {
+            // modelo enviado pelo usuário: a página tem a proporção da imagem dele
+            val larg = ModeloProprio.LARGURA_PAGINA.toInt()
+            val pagina = doc.startPage(PdfDocument.PageInfo.Builder(larg, ModeloProprio.alturaPagina(modelo), 1).create())
+            ModeloProprio.desenhar(pagina.canvas, modelo, o, ModeloProprio.carregarPosicoes(ctx))
+            doc.finishPage(pagina)
+            modelo.recycle()
+        } else {
+            val pagina = doc.startPage(PdfDocument.PageInfo.Builder(LARG, ALT, 1).create())
+            desenhar(pagina.canvas, o, e,
+                logo = carregar(Ajustes.arquivoLogo(ctx)),
+                assinatura = carregar(Ajustes.arquivoAssinatura(ctx)))
+            doc.finishPage(pagina)
+        }
 
         val pasta = File(ctx.cacheDir, "orcamentos").apply { mkdirs() }
         pasta.listFiles()?.forEach { it.delete() } // guarda só o último

@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -78,7 +80,25 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun App(textoRecebido: MutableState<String?>) {
+    val ctx = LocalContext.current
     var telaAjustes by remember { mutableStateOf(false) }
+    var editor by remember { mutableStateOf(false) }
+
+    if (editor) {
+        // tela cheia, sem rolagem, para arrastar os ponteiros
+        val sair = { editor = false }
+        BackHandler { ModeloProprio.descartarNovo(ctx); sair() }
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            val novo = ModeloProprio.arquivoNovo(ctx)
+            EditorModelo(
+                arquivo = if (novo.exists()) novo else ModeloProprio.arquivo(ctx),
+                aoSalvar = sair,
+                aoCancelar = { ModeloProprio.descartarNovo(ctx); sair() },
+            )
+        }
+        return
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -89,7 +109,7 @@ private fun App(textoRecebido: MutableState<String?>) {
     ) {
         if (telaAjustes) {
             BackHandler { telaAjustes = false }
-            TelaAjustes(aoSair = { telaAjustes = false })
+            TelaAjustes(aoSair = { telaAjustes = false }, abrirEditor = { editor = true })
         } else {
             TelaPrincipal(textoRecebido, abrirAjustes = { telaAjustes = true })
         }
@@ -204,7 +224,7 @@ private fun TelaPrincipal(textoRecebido: MutableState<String?>, abrirAjustes: ()
                 } catch (e: Exception) { aviso = "Erro ao gerar PDF: ${e.message}" }
             }
         },
-        enabled = !ocupado && orc.cliente.isNotBlank(),
+        enabled = !ocupado && listOf(orc.cliente, orc.descricao, orc.itens, orc.valor, orc.observacoes).any { it.isNotBlank() },
         modifier = Modifier.fillMaxWidth(),
     ) { Text("Gerar PDF e enviar") }
 
@@ -212,7 +232,7 @@ private fun TelaPrincipal(textoRecebido: MutableState<String?>, abrirAjustes: ()
 }
 
 @Composable
-private fun TelaAjustes(aoSair: () -> Unit) {
+private fun TelaAjustes(aoSair: () -> Unit, abrirEditor: () -> Unit) {
     val ctx = LocalContext.current
     val escopo = rememberCoroutineScope()
     var e by remember { mutableStateOf(Ajustes.carregar(ctx)) }
@@ -253,6 +273,36 @@ private fun TelaAjustes(aoSair: () -> Unit) {
     OutlinedButton(onClick = { pegarAssinatura.launch("image/*") }) {
         Text(if (temAssinatura) "Trocar assinatura" else "Escolher foto da assinatura")
     }
+    // ----- modelo do orçamento -----
+    Text("Modelo do orçamento", style = MaterialTheme.typography.titleMedium)
+    var usaProprio by remember { mutableStateOf(ModeloProprio.emUso(ctx)) }
+    val temProprio = ModeloProprio.existe(ctx)
+    val enviarModelo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) escopo.launch {
+            aviso = "Abrindo o modelo…"
+            aviso = try {
+                withContext(Dispatchers.IO) { ModeloProprio.importar(ctx, uri) }
+                abrirEditor(); ""
+            } catch (ex: Exception) { "Não consegui abrir o modelo: ${ex.message}" }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (usaProprio) "Usando o meu modelo" else "Usando o modelo padrão (acima)",
+            modifier = Modifier.weight(1f),
+        )
+        Switch(
+            checked = usaProprio, enabled = temProprio,
+            onCheckedChange = { usaProprio = it; ModeloProprio.definirUso(ctx, it) },
+        )
+    }
+    OutlinedButton(onClick = { enviarModelo.launch(arrayOf("image/*", "application/pdf")) }) {
+        Text(if (temProprio) "Enviar outro modelo (imagem ou PDF)" else "Enviar meu modelo (imagem ou PDF)")
+    }
+    if (temProprio) {
+        OutlinedButton(onClick = abrirEditor) { Text("Ajustar posição dos campos") }
+    }
+
     if (Extrator.modeloDisponivel(ctx)) {
         TextButton(onClick = {
             escopo.launch { Extrator.esquecerModelo(ctx); aviso = "Modelo removido. Selecione o novo na tela principal." }
