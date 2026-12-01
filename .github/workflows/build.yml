@@ -26,17 +26,21 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
 
-      - name: Renomear APK
-        run: cp app/build/outputs/apk/release/app-release.apk OrcamentoJM.apk
+      - name: Renomear APKs
+        run: |
+          cp app/build/outputs/apk/oficial/release/app-oficial-release.apk OrcamentoJM.apk
+          cp app/build/outputs/apk/imper/release/app-imper-release.apk OrcamentoImper.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OrcamentoJM
-          path: OrcamentoJM.apk
+          name: APKs
+          path: "*.apk"
 
       - name: Publicar na página de Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Orçamento JM (build ${{ github.run_number }})
-          files: OrcamentoJM.apk
+          name: Orçamentos (build ${{ github.run_number }})
+          files: |
+            OrcamentoJM.apk
+            OrcamentoImper.apk

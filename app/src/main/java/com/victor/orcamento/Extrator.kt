@@ -25,7 +25,7 @@ import java.security.MessageDigest
 object Extrator {
 
     // Molde no formato do NuExtract 1.5: textos vazios e listas como []
-    private const val MOLDE = """{
+    private const val MOLDE_PADRAO = """{
     "cliente": "",
     "cnpj_cpf": "",
     "endereco": "",
@@ -36,6 +36,25 @@ object Extrator {
     "forma_pagamento": "",
     "observacoes": ""
 }"""
+
+    // versão Impermeabilização: o modelo fixo tem cidade e as condições do orçamento
+    private const val MOLDE_IMPER = """{
+    "cliente": "",
+    "cnpj_cpf": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "descricao_servico": "",
+    "itens": [],
+    "valor_total": "",
+    "forma_pagamento": "",
+    "validade_orcamento": "",
+    "prazo_execucao": "",
+    "garantia": "",
+    "observacoes": ""
+}"""
+
+    private val MOLDE get() = if (BuildConfig.FIXO) MOLDE_IMPER else MOLDE_PADRAO
 
     private val trava = Mutex()
     @Volatile private var carregado = false
@@ -234,7 +253,8 @@ object Extrator {
         cliente = cliente.replace(Regex("""[(,/\s]*(CNPJ|CPF)\s*:?\s*\)?\s*$""", RegexOption.IGNORE_CASE), "")
             .trim(' ', ',', '.', '(', ')')
 
-        val obs = listOf(t("forma_pagamento"), t("observacoes"))
+        // no modelo fixo, a forma de pagamento tem espaço próprio; no padrão vai nas observações
+        val obs = (if (BuildConfig.FIXO) listOf(t("observacoes")) else listOf(t("forma_pagamento"), t("observacoes")))
             .filter { it.isNotBlank() }
             .map { frase(it) }
             .distinct()
@@ -251,6 +271,11 @@ object Extrator {
                 .joinToString("\n") { maiuscula(it.trim(' ', ',', '.', '\'', '"')) },
             valor = valor,
             observacoes = obs,
+            cidade = t("cidade").trim(' ', ',', '.'),
+            formaPagamento = t("forma_pagamento"),
+            validade = t("validade_orcamento"),
+            prazo = t("prazo_execucao"),
+            garantia = t("garantia"),
         )
     }
 

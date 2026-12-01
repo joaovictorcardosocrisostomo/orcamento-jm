@@ -38,7 +38,23 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+
+    // Duas versões do mesmo código, instaláveis lado a lado:
+    //  oficial: "Orçamentos", com ajustes e modelo próprio
+    //  imper:   "Orçamento Imper", modelo de impermeabilização fixo, sem ajustes
+    flavorDimensions += "versao"
+    productFlavors {
+        create("oficial") {
+            dimension = "versao"
+            buildConfigField("boolean", "FIXO", "false")
+        }
+        create("imper") {
+            dimension = "versao"
+            applicationIdSuffix = ".imper"
+            buildConfigField("boolean", "FIXO", "true")
+        }
+    }
 }
 
 dependencies {

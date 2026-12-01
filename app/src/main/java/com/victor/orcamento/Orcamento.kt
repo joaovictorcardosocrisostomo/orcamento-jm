@@ -14,6 +14,12 @@ data class Orcamento(
     val itens: String = "",
     val valor: String = "",
     val observacoes: String = "",
+    // usados só na versão Impermeabilização (modelo fixo)
+    val cidade: String = "",
+    val formaPagamento: String = "",
+    val validade: String = "",
+    val prazo: String = "",
+    val garantia: String = "",
 ) {
     fun listaItens(): List<String> =
         itens.lines().map { it.trim().trimStart('-', '•', '*').trim() }.filter { it.isNotEmpty() }

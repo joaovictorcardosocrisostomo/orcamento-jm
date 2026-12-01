@@ -153,7 +153,8 @@ private fun TelaPrincipal(textoRecebido: MutableState<String?>, abrirAjustes: ()
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Orçamento", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-        TextButton(onClick = abrirAjustes) { Text("Ajustes") }
+        // a versão Impermeabilização não tem ajustes: modelo e dados são fixos
+        if (!BuildConfig.FIXO) TextButton(onClick = abrirAjustes) { Text("Ajustes") }
     }
 
     if (!modeloOk) {
@@ -168,8 +169,10 @@ private fun TelaPrincipal(textoRecebido: MutableState<String?>, abrirAjustes: ()
                     if (Baixador.erro.isNotBlank()) Text(Baixador.erro, color = MaterialTheme.colorScheme.error)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { Baixador.iniciar(ctx) }, enabled = !ocupado) { Text("Baixar IA") }
-                        OutlinedButton(onClick = { escolherModelo.launch(arrayOf("*/*")) }, enabled = !ocupado) {
-                            Text("Tenho o .gguf")
+                        if (!BuildConfig.FIXO) {
+                            OutlinedButton(onClick = { escolherModelo.launch(arrayOf("*/*")) }, enabled = !ocupado) {
+                                Text("Tenho o .gguf")
+                            }
                         }
                     }
                 }
@@ -207,11 +210,18 @@ private fun TelaPrincipal(textoRecebido: MutableState<String?>, abrirAjustes: ()
     Campo("Cliente", orc.cliente) { orc = orc.copy(cliente = it) }
     Campo("CNPJ / CPF", orc.documento) { orc = orc.copy(documento = it) }
     Campo("Endereço", orc.endereco) { orc = orc.copy(endereco = it) }
+    if (BuildConfig.FIXO) Campo("Cidade", orc.cidade) { orc = orc.copy(cidade = it) }
     Campo("Contato (telefone ou email)", orc.contato) { orc = orc.copy(contato = it) }
     Campo("Descrição do serviço", orc.descricao, linhas = 3) { orc = orc.copy(descricao = it) }
     Campo("Itens (um por linha)", orc.itens, linhas = 3) { orc = orc.copy(itens = it) }
     Campo("Valor final", orc.valor) { orc = orc.copy(valor = it) }
     Campo("Observações", orc.observacoes, linhas = 2) { orc = orc.copy(observacoes = it) }
+    if (BuildConfig.FIXO) {
+        Campo("Forma de pagamento", orc.formaPagamento) { orc = orc.copy(formaPagamento = it) }
+        Campo("Validade do orçamento (dias)", orc.validade) { orc = orc.copy(validade = it) }
+        Campo("Prazo de execução", orc.prazo) { orc = orc.copy(prazo = it) }
+        Campo("Garantia dos serviços", orc.garantia) { orc = orc.copy(garantia = it) }
+    }
 
     Button(
         onClick = {

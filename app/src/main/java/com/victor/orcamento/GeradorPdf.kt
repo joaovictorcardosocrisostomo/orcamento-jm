@@ -31,8 +31,13 @@ object GeradorPdf {
 
     fun gerar(ctx: Context, o: Orcamento, e: Empresa): File {
         val doc = PdfDocument()
-        val modelo = if (ModeloProprio.emUso(ctx)) carregar(ModeloProprio.arquivo(ctx)) else null
-        if (modelo != null) {
+        val modelo = if (!BuildConfig.FIXO && ModeloProprio.emUso(ctx)) carregar(ModeloProprio.arquivo(ctx)) else null
+        if (BuildConfig.FIXO) {
+            // versão Impermeabilização: modelo fixo que vem no app
+            val pagina = doc.startPage(PdfDocument.PageInfo.Builder(ModeloFixo.LARG_PDF, ModeloFixo.ALT_PDF, 1).create())
+            ModeloFixo.desenhar(ctx, pagina.canvas, o)
+            doc.finishPage(pagina)
+        } else if (modelo != null) {
             // modelo enviado pelo usuário: a página tem a proporção da imagem dele
             val larg = ModeloProprio.LARGURA_PAGINA.toInt()
             val pagina = doc.startPage(PdfDocument.PageInfo.Builder(larg, ModeloProprio.alturaPagina(modelo), 1).create())
